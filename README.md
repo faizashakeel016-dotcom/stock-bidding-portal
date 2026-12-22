@@ -1,16 +1,27 @@
-# React + Vite
+# Stock Bidding Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack B2B wholesale stock bidding portal with a clean green-and-white UI, real email/password authentication, role-based access control, and persistent **USD-only ($)** bidding backed by MongoDB.
 
-Currently, two official plugins are available:
+## Tech Stack
+- **Frontend:** React, Vite, Tailwind CSS v4
+- **Backend:** Node.js, Express, Mongoose
+- **Database:** Local MongoDB (`stock_bidding_portal`)
+- **Authentication:** JWT (`jsonwebtoken`) & `bcryptjs`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
+- Editorial landing page with contextual warehouse/stock imagery
+- User registration & login (`users` collection in MongoDB)
+- Protected routes for bidders (`/my-bids`, `/orders`, `/results`) and admins (`/admin`)
+- Real-time USD ($) bid placement, persistence, and offline server error handling
+- Admin tools for managing listings, statuses, and counter offers
 
-## React Compiler
+## Prerequisites
+- Node.js (v18 or higher)
+- Local MongoDB running on `mongodb://127.0.0.1:27017`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Setup & Running Locally
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### 1. Backend Setup
+```bash
+cd backend
+npm install
