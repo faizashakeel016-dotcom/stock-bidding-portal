@@ -29,8 +29,8 @@ const reasons = [
 const steps = [
   {
     icon: UserPlus,
-    title: "Register & verify",
-    text: "Create your buyer account with your company email to unlock bidding.",
+    title: "Get your account",
+    text: "Your portal admin creates your verified buyer account and shares your login.",
   },
   {
     icon: Gavel,
@@ -76,10 +76,10 @@ export default function HomePage({ user, listings = [], schedules = [] }) {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                to="/listings"
+                to={user ? "/listings" : "/login"}
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-6 py-3 text-sm font-semibold text-emerald-950 hover:bg-emerald-400"
               >
-                Browse Stocklist <ArrowRight className="h-4 w-4" />
+                {user ? "Browse Stocklist" : "Login to Start Bidding"} <ArrowRight className="h-4 w-4" />
               </Link>
               <a
                 href="#how-it-works"
@@ -93,7 +93,7 @@ export default function HomePage({ user, listings = [], schedules = [] }) {
           <dl className="mt-14 grid max-w-2xl grid-cols-3 gap-4 border-t border-white/20 pt-6 text-white">
             <div>
               <dt className="text-xs text-emerald-200">Open lots</dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums">{openLots}</dd>
+              <dd className="mt-1 text-2xl font-bold tabular-nums">{user ? openLots : "Login"}</dd>
             </div>
             <div>
               <dt className="text-xs text-emerald-200">Current round</dt>
@@ -182,10 +182,10 @@ export default function HomePage({ user, listings = [], schedules = [] }) {
                 </Link>
               ) : (
                 <Link
-                  to="/register"
+                  to="/login"
                   className="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
                 >
-                  Create Buyer Account
+                  Login
                 </Link>
               )}
               <Link
@@ -213,14 +213,18 @@ export default function HomePage({ user, listings = [], schedules = [] }) {
           <div>
             <h2 className="text-2xl font-bold text-white">Ready for the next bidding round?</h2>
             <p className="mt-1 text-emerald-100">
-              {openLots > 0 ? `${openLots} lots are open for offers right now.` : "Check the schedule for upcoming rounds."}
+              {!user
+                ? "Log in with the account your admin created to see open lots."
+                : openLots > 0
+                  ? `${openLots} lots are open for offers right now.`
+                  : "Check the schedule for upcoming rounds."}
             </p>
           </div>
           <Link
-            to={openLots > 0 ? "/listings" : "/schedules"}
+            to={!user ? "/login" : openLots > 0 ? "/listings" : "/schedules"}
             className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
           >
-            {openLots > 0 ? "Browse Stocklist" : "View Schedules"} <ArrowRight className="h-4 w-4" />
+            {!user ? "Login" : openLots > 0 ? "Browse Stocklist" : "View Schedules"} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </section>

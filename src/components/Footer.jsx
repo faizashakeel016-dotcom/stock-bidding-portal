@@ -1,22 +1,20 @@
 import { Link } from "react-router-dom";
 
-const quickLinks = [
-  { to: "/", label: "Home" },
-  { to: "/listings", label: "Stocklist" },
-  { to: "/schedules", label: "Bidding Schedules" },
-  { to: "/help", label: "How Bidding Works" },
-];
-
-const accountLinks = [
-  { to: "/login", label: "Login" },
-  { to: "/register", label: "Register" },
-  { to: "/my-bids", label: "Cart & Offers" },
-  { to: "/orders", label: "Orders & Results" },
-];
 
 const currentYear = new Date().getFullYear();
 
-export default function Footer() {
+export default function Footer({ user }) {
+  const quickLinks = [{ to: "/", label: "Home" }];
+  if (user) quickLinks.push({ to: "/listings", label: "Stocklist" });
+  quickLinks.push({ to: "/schedules", label: "Bidding Schedules" }, { to: "/help", label: "How Bidding Works" });
+
+  const accountLinks = user
+    ? [
+        { to: "/my-bids", label: "Cart & Offers" },
+        { to: "/orders", label: "Orders & Results" },
+      ]
+    : [{ to: "/login", label: "Login" }];
+
   return (
     <footer className="border-t border-neutral-200 bg-white">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">

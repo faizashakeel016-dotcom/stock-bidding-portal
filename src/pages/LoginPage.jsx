@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -118,12 +118,9 @@ export default function LoginPage({ onLogin }) {
         </form>
 
         <p className="mt-6 text-center text-sm text-neutral-600">
-          New to the portal?{" "}
-          <Link to="/register" state={location.state} className="font-semibold text-emerald-700 hover:underline">
-            Create an account
-          </Link>
+          Accounts are created by the portal admin.
         </p>
-        <p className="mt-2 text-center text-xs text-neutral-500">Forgot your password? Contact the portal admin.</p>
+        <p className="mt-1 text-center text-xs text-neutral-500">Need access or forgot your password? Contact your portal admin.</p>
       </div>
     </div>
   );

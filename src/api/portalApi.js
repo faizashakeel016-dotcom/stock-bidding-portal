@@ -54,15 +54,6 @@ async function request(path, options = {}) {
   return data;
 }
 
-export async function registerUser({ name, email, password }) {
-  const data = await request("/api/auth/register", {
-    method: "POST",
-    body: JSON.stringify({ name, email, password }),
-  });
-  saveToken(data.token);
-  return data.user;
-}
-
 export async function loginUser(email, password) {
   const data = await request("/api/auth/login", {
     method: "POST",
@@ -79,6 +70,18 @@ export async function fetchCurrentUser() {
 
 export function logoutUser() {
   clearToken();
+}
+
+export function fetchUsers() {
+  return request("/api/admin/users");
+}
+
+export async function createUserAsAdmin({ name, email, password, role }) {
+  const data = await request("/api/admin/users", {
+    method: "POST",
+    body: JSON.stringify({ name, email, password, role }),
+  });
+  return data.user;
 }
 
 export function fetchListings() {

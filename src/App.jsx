@@ -1,10 +1,9 @@
-import { startTransition, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { Routes, Route, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ShieldAlert, X } from "lucide-react";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import HomePage from "./pages/HomePage.jsx";
-import RegisterPage from "./pages/RegisterPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ListingsPage from "./pages/ListingsPage.jsx";
 import MyBidsPage from "./pages/MyBidsPage.jsx";
@@ -26,9 +25,10 @@ import {
   updateBidByRef,
   getToken,
   loginUser,
-  registerUser,
   fetchCurrentUser,
   logoutUser,
+  fetchUsers,
+  createUserAsAdmin,
 } from "./api/portalApi.js";
 
 function BidConfirmedBanner({ bid, onClose }) {
@@ -145,9 +145,14 @@ export default function App() {
 
   const loadFromServer = async () => {
     try {
-      const serverListings = await fetchListings();
+      if (!getToken()) {
+        setListings([]);
+        setBids([]);
+        return;
+      }
+      const [serverListings, serverBids] = await Promise.all([fetchListings(), fetchBids()]);
       setListings(serverListings);
-      setBids(getToken() ? await fetchBids() : []);
+      setBids(serverBids);
     } catch (error) {
       setApiError("Could not load data from the server: " + error.message);
     } finally {
@@ -226,18 +231,27 @@ export default function App() {
     try {
       const loggedInUser = await loginUser(email, password);
       setUser(loggedInUser);
-      setBids(await fetchBids());
+      const [serverListings, serverBids] = await Promise.all([fetchListings(), fetchBids()]);
+      setListings(serverListings);
+      setBids(serverBids);
       return { user: loggedInUser };
     } catch (error) {
       return { error: error.message };
     }
   };
 
-  const register = async (details) => {
+  const loadUsers = useCallback(async () => {
     try {
-      const newUser = await registerUser(details);
-      setUser(newUser);
-      setBids(await fetchBids());
+      return { users: await fetchUsers() };
+    } catch (error) {
+      return { error: error.message };
+    }
+  }, []);
+
+  const createUser = async (details) => {
+    try {
+      const newUser = await createUserAsAdmin(details);
+      notify(`Account created for ${newUser.email}`);
       return { user: newUser };
     } catch (error) {
       return { error: error.message };
@@ -248,6 +262,7 @@ export default function App() {
     logoutUser();
     startTransition(() => {
       setUser(null);
+      setListings([]);
       setBids([]);
       setConfirmedBid(null);
       setNewBidRef("");
@@ -338,6 +353,8 @@ export default function App() {
         results={results}
         setResults={setResults}
         onNotify={notify}
+        onLoadUsers={loadUsers}
+        onCreateUser={createUser}
       />
     </RequireAuth>
   );
@@ -381,9 +398,15 @@ export default function App() {
           />
           <Route
             path="/register"
-            element={user ? <Navigate to={signedInHome} replace /> : <RegisterPage onRegister={register} />}
+            element={
+              <Navigate
+                to={user ? signedInHome : "/login"}
+                replace
+                state={{ message: "Accounts are created by the portal admin. Ask your admin for login details." }}
+              />
+            }
           />
-          <Route path="/listings" element={listingsPage} />
+          <Route path="/listings" element={protect(listingsPage)} />
           <Route
             path="/my-bids"
             element={protect(
@@ -419,7 +442,7 @@ export default function App() {
         </div>
       )}
 
-      <Footer />
+      <Footer user={user} />
     </div>
   );
 }

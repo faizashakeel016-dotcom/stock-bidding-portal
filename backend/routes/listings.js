@@ -5,7 +5,7 @@ const { requireAuth, requireAdmin } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.get("/", async (req, res, next) => {
+router.get("/", requireAuth, async (req, res, next) => {
   try {
     const listings = await Listing.find().sort({ createdAt: -1 });
     res.json(listings);

@@ -24,12 +24,16 @@ export default function Navbar({ user, onLogout }) {
     if (onLogout) onLogout();
   };
 
-  const links = [
-    { to: "/", label: "Home", icon: Home },
-    { to: "/listings", label: "Stocklist", icon: Package },
+  const links = [{ to: "/", label: "Home", icon: Home }];
+
+  if (user) {
+    links.push({ to: "/listings", label: "Stocklist", icon: Package });
+  }
+
+  links.push(
     { to: "/schedules", label: "Schedules", icon: CalendarDays },
-    { to: "/help", label: "Help", icon: HelpCircle },
-  ];
+    { to: "/help", label: "Help", icon: HelpCircle }
+  );
 
   if (user) {
     links.push(
@@ -100,20 +104,12 @@ export default function Navbar({ user, onLogout }) {
                 </button>
               </>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-100"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800"
-                >
-                  Register
-                </Link>
-              </>
+              <Link
+                to="/login"
+                className="rounded-lg bg-emerald-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800"
+              >
+                Login
+              </Link>
             )}
           </div>
         </div>
@@ -179,22 +175,13 @@ export default function Navbar({ user, onLogout }) {
                   <LogOut className="h-4 w-4" /> Logout
                 </button>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    to="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-center font-semibold text-neutral-800"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setMenuOpen(false)}
-                    className="rounded-lg bg-emerald-700 px-3 py-2 text-center font-semibold text-white"
-                  >
-                    Register
-                  </Link>
-                </div>
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="block rounded-lg bg-emerald-700 px-3 py-2 text-center font-semibold text-white"
+                >
+                  Login
+                </Link>
               )}
             </div>
           </aside>

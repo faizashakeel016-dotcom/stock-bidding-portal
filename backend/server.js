@@ -13,6 +13,7 @@ const seedData = require("./data/seedData");
 const listingRoutes = require("./routes/listings");
 const bidRoutes = require("./routes/bids");
 const authRoutes = require("./routes/auth");
+const adminRoutes = require("./routes/admin");
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/stock_bidding_portal";
@@ -32,6 +33,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/listings", listingRoutes);
 app.use("/api/bids", bidRoutes);
 
