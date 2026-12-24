@@ -27,7 +27,8 @@ export function clearToken() {
 
 async function request(path, options = {}) {
   const token = getToken();
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
+  if (!(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
@@ -118,4 +119,56 @@ export function updateBidByRef(bidRef, changes) {
     method: "PATCH",
     body: JSON.stringify(changes),
   });
+}
+
+export function fetchResults() {
+  return request("/api/results");
+}
+
+export function createResult(result) {
+  return request("/api/results", {
+    method: "POST",
+    body: JSON.stringify(result),
+  });
+}
+
+export function deleteResult(id) {
+  return request(`/api/results/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function uploadResultsFile(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return request("/api/results/upload", { method: "POST", body: formData });
+}
+
+export async function downloadResultTemplate() {
+  let response;
+  try {
+    response = await fetch(API_URL + "/api/results/template", {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+  } catch {
+    throw new Error(`Cannot reach the server at ${API_URL}. Is the backend running?`);
+  }
+
+  if (!response.ok) {
+    let message = `Download failed with status ${response.status}`;
+    try {
+      message = (await response.json()).message || message;
+    } catch {
+      message = `Download failed with status ${response.status}`;
+    }
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "results-template.xlsx";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }

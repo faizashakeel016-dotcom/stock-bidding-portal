@@ -3,6 +3,7 @@ const Bid = require("../models/Bid");
 const { BID_STATUSES } = require("../models/Bid");
 const Listing = require("../models/Listing");
 const { nextSequence } = require("../models/Counter");
+const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -20,10 +21,9 @@ function toUsd(value) {
   return Math.round(Number(value) * 100) / 100;
 }
 
-router.get("/", async (req, res, next) => {
+router.get("/", requireAuth, async (req, res, next) => {
   try {
-    const filter = {};
-    if (req.query.userId) filter.userId = Number(req.query.userId);
+    const filter = req.user.role === "admin" ? {} : { userId: req.user.id };
     const bids = await Bid.find(filter).sort({ createdAt: -1 });
     res.json(bids);
   } catch (error) {
@@ -31,7 +31,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", requireAuth, async (req, res, next) => {
   try {
     const body = req.body || {};
     const rateUsd = toUsd(body.rateUsd);
@@ -39,9 +39,6 @@ router.post("/", async (req, res, next) => {
 
     if (!body.listingCode) {
       return res.status(400).json({ message: "listingCode is required." });
-    }
-    if (body.userId === undefined || !body.bidder) {
-      return res.status(400).json({ message: "userId and bidder are required." });
     }
     if (!(rateUsd > 0)) {
       return res.status(400).json({ message: "Rate must be a USD amount above $0." });
@@ -64,8 +61,8 @@ router.post("/", async (req, res, next) => {
     const seq = await nextSequence("bidRef");
     const bid = await Bid.create({
       bidRef: "BID-" + seq,
-      userId: Number(body.userId),
-      bidder: body.bidder,
+      userId: req.user.id,
+      bidder: req.user.name,
       listingCode: listing.listingCode,
       title: listing.title,
       rateUsd,
@@ -81,13 +78,30 @@ router.post("/", async (req, res, next) => {
   }
 });
 
-router.patch("/:bidRef", async (req, res, next) => {
+router.patch("/:bidRef", requireAuth, async (req, res, next) => {
   try {
     const body = req.body || {};
     const bid = await Bid.findOne({ bidRef: req.params.bidRef });
 
     if (!bid) {
       return res.status(404).json({ message: `Bid ${req.params.bidRef} was not found.` });
+    }
+
+    if (req.user.role !== "admin") {
+      if (String(bid.userId) !== req.user.id) {
+        return res.status(403).json({ message: "You can only change your own bids." });
+      }
+      if (bid.status !== "Countered" || !["In Cart", "Declined"].includes(body.status)) {
+        return res.status(403).json({ message: "You can only accept or decline a counter offer." });
+      }
+
+      if (body.status === "In Cart") {
+        bid.rateUsd = bid.counterRateUsd;
+      }
+      bid.status = body.status;
+      bid.totalUsd = toUsd(bid.rateUsd * bid.quantity);
+      await bid.save();
+      return res.json(bid);
     }
 
     if (body.status !== undefined) {

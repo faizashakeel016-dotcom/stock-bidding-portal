@@ -11,7 +11,8 @@ export default function Footer({ user }) {
   const accountLinks = user
     ? [
         { to: "/my-bids", label: "Cart & Offers" },
-        { to: "/orders", label: "Orders & Results" },
+        { to: "/orders", label: "Orders" },
+        { to: "/results", label: "Results / Winners" },
       ]
     : [{ to: "/login", label: "Login" }];
 

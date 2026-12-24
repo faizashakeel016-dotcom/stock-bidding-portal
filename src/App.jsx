@@ -8,12 +8,12 @@ import LoginPage from "./pages/LoginPage.jsx";
 import ListingsPage from "./pages/ListingsPage.jsx";
 import MyBidsPage from "./pages/MyBidsPage.jsx";
 import OrdersPage from "./pages/OrdersPage.jsx";
+import ResultsPage from "./pages/ResultsPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HelpPage from "./pages/HelpPage.jsx";
 import SchedulesPage from "./pages/SchedulesPage.jsx";
 import {
   initialSchedules,
-  initialResults,
   initialOrders,
 } from "./data/mockBiddingData.js";
 import {
@@ -29,6 +29,11 @@ import {
   logoutUser,
   fetchUsers,
   createUserAsAdmin,
+  fetchResults,
+  createResult,
+  deleteResult,
+  uploadResultsFile,
+  downloadResultTemplate,
 } from "./api/portalApi.js";
 
 function BidConfirmedBanner({ bid, onClose }) {
@@ -137,7 +142,7 @@ export default function App() {
   const [bids, setBids] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState("");
-  const [results, setResults] = useState(initialResults);
+  const [results, setResults] = useState([]);
   const [orders] = useState(initialOrders);
   const [confirmedBid, setConfirmedBid] = useState(null);
   const [newBidRef, setNewBidRef] = useState("");
@@ -148,11 +153,17 @@ export default function App() {
       if (!getToken()) {
         setListings([]);
         setBids([]);
+        setResults([]);
         return;
       }
-      const [serverListings, serverBids] = await Promise.all([fetchListings(), fetchBids()]);
+      const [serverListings, serverBids, serverResults] = await Promise.all([
+        fetchListings(),
+        fetchBids(),
+        fetchResults(),
+      ]);
       setListings(serverListings);
       setBids(serverBids);
+      setResults(serverResults);
     } catch (error) {
       setApiError("Could not load data from the server: " + error.message);
     } finally {
@@ -231,9 +242,14 @@ export default function App() {
     try {
       const loggedInUser = await loginUser(email, password);
       setUser(loggedInUser);
-      const [serverListings, serverBids] = await Promise.all([fetchListings(), fetchBids()]);
+      const [serverListings, serverBids, serverResults] = await Promise.all([
+        fetchListings(),
+        fetchBids(),
+        fetchResults(),
+      ]);
       setListings(serverListings);
       setBids(serverBids);
+      setResults(serverResults);
       return { user: loggedInUser };
     } catch (error) {
       return { error: error.message };
@@ -247,6 +263,48 @@ export default function App() {
       return { error: error.message };
     }
   }, []);
+
+  const getResultTemplate = async () => {
+    try {
+      await downloadResultTemplate();
+      return {};
+    } catch (error) {
+      return { error: error.message };
+    }
+  };
+
+  const uploadResults = async (file) => {
+    try {
+      const summary = await uploadResultsFile(file);
+      setResults(await fetchResults());
+      if (summary.insertedCount > 0) notify(`${summary.insertedCount} results published`);
+      return { summary };
+    } catch (error) {
+      return { error: error.message };
+    }
+  };
+
+  const addResult = async (resultData) => {
+    try {
+      const saved = await createResult(resultData);
+      setResults(await fetchResults());
+      notify(`Result published for ${saved.stockCode}`);
+      return { result: saved };
+    } catch (error) {
+      return { error: error.message };
+    }
+  };
+
+  const removeResult = async (id) => {
+    try {
+      await deleteResult(id);
+      setResults((current) => current.filter((item) => item.id !== id));
+      notify("Result deleted");
+      return {};
+    } catch (error) {
+      return { error: error.message };
+    }
+  };
 
   const createUser = async (details) => {
     try {
@@ -264,6 +322,7 @@ export default function App() {
       setUser(null);
       setListings([]);
       setBids([]);
+      setResults([]);
       setConfirmedBid(null);
       setNewBidRef("");
     });
@@ -351,9 +410,12 @@ export default function App() {
         bids={bids}
         setBids={saveBidsFromAdmin}
         results={results}
-        setResults={setResults}
         onNotify={notify}
         onLoadUsers={loadUsers}
+        onDownloadResultTemplate={getResultTemplate}
+        onUploadResults={uploadResults}
+        onAddResult={addResult}
+        onDeleteResult={removeResult}
         onCreateUser={createUser}
       />
     </RequireAuth>
@@ -421,13 +483,11 @@ export default function App() {
           />
           <Route
             path="/orders"
-            element={protect(<OrdersPage orders={awardedOrders} results={results} bids={bids} user={user} />)}
+            element={protect(<OrdersPage orders={awardedOrders} bids={bids} user={user} only="orders" />)}
           />
           <Route
             path="/results"
-            element={protect(
-              <OrdersPage orders={awardedOrders} results={results} bids={bids} user={user} only="results" />
-            )}
+            element={protect(<ResultsPage results={results} isLoading={isLoading} />)}
           />
           <Route path="/schedules" element={<SchedulesPage schedules={schedules} />} />
           <Route path="/help" element={<HelpPage />} />

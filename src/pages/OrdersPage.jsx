@@ -114,12 +114,14 @@ export default function OrdersPage({ orders = [], results = [], bids = [], user,
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6">
       <div>
         <h1 className="text-2xl font-bold text-neutral-900">
-          {only === "results" ? "Published Results" : "Orders & Results"}
+          {only === "results" ? "Published Results" : only === "orders" ? "Awarded Orders" : "Orders & Results"}
         </h1>
         <p className="text-sm text-neutral-600">
           {only === "results"
             ? "Final auction results for closed lots in USD ($)."
-            : "Awarded purchase orders and published auction results in USD ($)."}
+            : only === "orders"
+              ? "Lots awarded to you, in USD ($). Official winners are listed on the Results page."
+              : "Awarded purchase orders and published auction results in USD ($)."}
         </p>
       </div>
 

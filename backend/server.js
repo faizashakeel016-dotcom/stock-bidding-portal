@@ -14,6 +14,7 @@ const listingRoutes = require("./routes/listings");
 const bidRoutes = require("./routes/bids");
 const authRoutes = require("./routes/auth");
 const adminRoutes = require("./routes/admin");
+const resultRoutes = require("./routes/results");
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/stock_bidding_portal";
@@ -36,15 +37,27 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/listings", listingRoutes);
 app.use("/api/bids", bidRoutes);
+app.use("/api/results", resultRoutes);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ message: `No API route for ${req.method} ${req.originalUrl}` });
 });
 
 app.use((error, req, res, next) => {
+  if (error.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ message: "File is too large. The limit is 5 MB." });
+  }
+  if (error.name === "MulterError") {
+    return res.status(400).json({ message: "Upload one .xlsx or .csv file in the \"file\" field." });
+  }
+  if (error.message === "ONLY_XLSX_CSV") {
+    return res.status(400).json({ message: "Only .xlsx and .csv files are allowed." });
+  }
   if (error.code === 11000) {
-    const field = Object.keys(error.keyValue || {})[0] || "value";
-    return res.status(409).json({ message: `${field} "${error.keyValue[field]}" already exists.` });
+    const keyValue = error.keyValue || {};
+    const field = Object.keys(keyValue)[0];
+    const detail = field ? `${field} "${keyValue[field]}" already exists.` : "A duplicate value already exists.";
+    return res.status(409).json({ message: detail });
   }
   if (error.name === "ValidationError" || error.name === "CastError") {
     return res.status(400).json({ message: error.message });
@@ -53,7 +66,12 @@ app.use((error, req, res, next) => {
     return res.status(400).json({ message: "Request body is not valid JSON." });
   }
   console.error(error);
-  res.status(500).json({ message: "Server error. Check the backend terminal for details." });
+  const showDetail = process.env.NODE_ENV !== "production";
+  res.status(500).json({
+    message: showDetail
+      ? `Server error: ${error.message}`
+      : "Server error. Check the backend terminal for details.",
+  });
 });
 
 async function seedIfEmpty() {

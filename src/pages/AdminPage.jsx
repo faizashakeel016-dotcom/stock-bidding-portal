@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatUsd, statusColors } from "../data/mockBiddingData.js";
 import CreateUserPanel from "../components/CreateUserPanel.jsx";
+import ResultsAdminPanel from "../components/ResultsAdminPanel.jsx";
 
 export default function AdminPage({
   schedules = [],
@@ -10,10 +11,13 @@ export default function AdminPage({
   bids = [],
   setBids,
   results = [],
-  setResults,
   onNotify,
   onLoadUsers,
   onCreateUser,
+  onDownloadResultTemplate,
+  onUploadResults,
+  onAddResult,
+  onDeleteResult,
 }) {
   const [activeTab, setActiveTab] = useState("schedules");
 
@@ -34,9 +38,6 @@ export default function AdminPage({
   const [startingRateUsd, setStartingRateUsd] = useState("");
   const [scheduleId, setScheduleId] = useState("SCH-03");
 
-  // Publish Result state
-  const [selectedListingCode, setSelectedListingCode] = useState("");
-  const [selectedBidRef, setSelectedBidRef] = useState("");
 
   const notify = (msg) => {
     if (onNotify) onNotify(msg);
@@ -127,45 +128,11 @@ export default function AdminPage({
     notify(`Bid ${bidRef} declined`);
   };
 
-  // 4. Publish Result action
-  const closedListings = listings.filter((l) => l.status === "Closed");
-  const eligibleBids = bids.filter((b) => b.listingCode === selectedListingCode);
-
-  const handlePublishResult = (e) => {
-    e.preventDefault();
-    const chosenListing = listings.find((l) => l.listingCode === selectedListingCode);
-    const chosenBid = bids.find((b) => b.bidRef === selectedBidRef);
-    if (!chosenListing || !chosenBid) return;
-
-    const newResult = {
-      listingCode: chosenListing.listingCode,
-      title: chosenListing.title,
-      winningBidRef: chosenBid.bidRef,
-      winningRateUsd: Number(chosenBid.rateUsd),
-      winningQuantity: Number(chosenBid.quantity),
-    };
-
-    const filteredOld = results.filter((r) => r.listingCode !== chosenListing.listingCode);
-    setResults([newResult, ...filteredOld]);
-
-    const updatedBids = bids.map((b) => {
-      if (b.listingCode !== chosenListing.listingCode) return b;
-      return b.bidRef === chosenBid.bidRef
-        ? { ...b, status: "Won" }
-        : { ...b, status: "Lost" };
-    });
-    setBids(updatedBids);
-
-    setSelectedListingCode("");
-    setSelectedBidRef("");
-    notify(`Result published for ${chosenListing.listingCode}`);
-  };
-
   const navItems = [
     { id: "schedules", label: "Schedules" },
     { id: "listings", label: "Listings" },
     { id: "bids", label: "Bids" },
-    { id: "results", label: "Results" },
+    { id: "results", label: "Results / Winners" },
     { id: "users", label: "Users" },
   ];
 
@@ -492,82 +459,13 @@ export default function AdminPage({
           )}
 
           {activeTab === "results" && (
-            <>
-              <form
-                onSubmit={handlePublishResult}
-                className="space-y-3 rounded-xl border border-neutral-200 bg-white p-5"
-              >
-                <h2 className="text-base font-semibold text-neutral-900">Publish Result</h2>
-                {closedListings.length === 0 ? (
-                  <p className="text-sm text-neutral-500">
-                    No closed listings are waiting for a result. Close a listing first.
-                  </p>
-                ) : (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <select
-                      value={selectedListingCode}
-                      onChange={(e) => {
-                        setSelectedListingCode(e.target.value);
-                        setSelectedBidRef("");
-                      }}
-                      className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                    >
-                      <option value="">Select closed listing</option>
-                      {closedListings.map((l) => (
-                        <option key={l.listingCode} value={l.listingCode}>
-                          {l.listingCode} — {l.title}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      value={selectedBidRef}
-                      onChange={(e) => setSelectedBidRef(e.target.value)}
-                      className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                    >
-                      <option value="">Select winning bid</option>
-                      {eligibleBids.map((b) => (
-                        <option key={b.bidRef} value={b.bidRef}>
-                          {b.bidRef} — {b.bidder} ({formatUsd(b.rateUsd)})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <button
-                  type="submit"
-                  disabled={!selectedListingCode || !selectedBidRef}
-                  className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:bg-neutral-300"
-                >
-                  Publish Result
-                </button>
-              </form>
-
-              <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-                <table className="min-w-full divide-y divide-neutral-200 text-left text-sm">
-                  <thead className="bg-neutral-50 text-xs font-semibold uppercase text-neutral-500">
-                    <tr>
-                      <th className="px-4 py-3">Listing</th>
-                      <th className="px-4 py-3">Winning Bid</th>
-                      <th className="px-4 py-3">Rate (USD)</th>
-                      <th className="px-4 py-3">Qty</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {results.map((r) => (
-                      <tr key={r.listingCode}>
-                        <td className="px-4 py-3 font-medium">
-                          {r.listingCode} — {r.title}
-                        </td>
-                        <td className="px-4 py-3">{r.winningBidRef}</td>
-                        <td className="px-4 py-3">{formatUsd(r.winningRateUsd)}</td>
-                        <td className="px-4 py-3">{r.winningQuantity}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
+            <ResultsAdminPanel
+              results={results}
+              onDownloadTemplate={onDownloadResultTemplate}
+              onUpload={onUploadResults}
+              onAdd={onAddResult}
+              onDelete={onDeleteResult}
+            />
           )}
         </section>
       </div>
